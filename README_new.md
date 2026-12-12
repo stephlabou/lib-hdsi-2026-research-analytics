@@ -1,150 +1,259 @@
-# OpenAlex via the Command Line Interface (CLI)
+# Pull UC San Diego research data from OpenAlex with the command line (CLI approach)
 
-This branch documents the command line interface approach for pulling UC San Diego content from OpenAlex (workflow part 1), converting it to tabular format (workflow part 2), and running basic exploratory analysis (workflow part 3).
+This folder contains a set of scripts that download information about UC San Diego (UCSD) research publications from [OpenAlex](https://openalex.org), organize it into spreadsheets, and produce summary statistics and charts.
 
-## What does this approach do?
+This is one of four approaches the project tested for getting the same data out of OpenAlex. See the main project README for how the four approaches compare.
 
-Uses the official OpenAlex CLI (`openalex download`) to download the complete metadata record for every work affiliated with UCSD and related organizations from 2020 to 2026. The CLI writes one JSON file per work. A second script flattens those files into CSV tables, and a third produces summary statistics, tables and charts.
+## Who this is for
 
-CLI docs: https://help.openalex.org/access/cli/
+You work in a library, you know what OpenAlex is, and you want to run or review this workflow. You do not need to know how to write code. You do need to be comfortable typing commands into a terminal and following numbered steps.
 
-## Pipeline
+## Current status
 
-| Step | Script | Output |
-| --- | --- | --- |
-| 0 | `config.py` | Settings: ROR IDs, years, folders. The only file you should need to edit. |
-| 1 | `01_download.py` | `data/full/raw_json/W*.json`, one JSON file per work |
-| 2 | `02_flatten.py` | `data/full/tables/`: `works.csv`, `authorships.csv`, `topics.csv`, `funders.csv`, `citations_by_year.csv` |
-| 3 | `03_analysis.py` | `data/full/figures/`: `summary.txt`, summary CSV tables, 4 PNG charts |
+**The full download has not finished.** The last run stopped when the computer's disk filled up, after downloading about 46% of the publications. Because of this, we have not yet run the analysis on the complete data, and there are no final results to report.
 
-Test helper: `tests/make_sample_data.py` makes 400 fake works so steps 2 and 3 can be tried without downloading anything.
+| What | Status |
+| --- | --- |
+| Counting matching publications | Done: 131,290 (run on 2026-11-04) |
+| Downloading all publications | Stopped at 60,536 of 131,290 |
+| Converting downloads to spreadsheets | Tested on sample data only |
+| Summary statistics and charts | Tested on sample data only |
 
-## The query
+To finish, the download needs more storage space. See [Storage](#storage-this-approach-needs-a-lot-of-disk-space).
 
-**Date run:** 2026-11-04
+## Key terms
 
-**Organizations (ROR IDs, from the organizational identifiers spreadsheet):**
+| Term | Meaning |
+| --- | --- |
+| **OpenAlex** | A free, open catalog of scholarly publications, authors, institutions, and funders. |
+| **Work** | OpenAlex's word for one publication, such as a journal article, book, or dataset. |
+| **CLI (command line interface)** | A tool you run by typing commands into a terminal window instead of clicking buttons. |
+| **ROR ID** | A unique identifier for a research organization, from the [Research Organization Registry](https://ror.org). We use ROR IDs to tell OpenAlex which organizations to look for. |
+| **API key** | A free personal password that OpenAlex requires before it lets you download data. |
+| **JSON file** | A text file that stores structured data. The CLI saves one JSON file per work. |
+| **CSV file** | A simple spreadsheet file that opens in Excel or Google Sheets. |
 
-| Organization | ROR |
+## What this workflow does
+
+The workflow has three steps. Each step is one script that you run.
+
+| Step | Script | What it does | What you get |
+| --- | --- | --- | --- |
+| 0 | `config.py` | Holds the settings: which organizations, which years, and where to save files. This is the only file you should need to edit. | Nothing to run. |
+| 1 | `01_download.py` | Downloads the complete record for every matching publication. | One JSON file per publication in `data/full/raw_json/` |
+| 2 | `02_flatten.py` | Converts the JSON files into spreadsheets. | CSV files in `data/full/tables/` |
+| 3 | `03_analysis.py` | Calculates summary statistics and draws charts. | Text, CSV, and PNG files in `data/full/figures/` |
+
+The folder `tests/` contains `make_sample_data.py`. It creates 400 fake publications so you can try steps 2 and 3 without downloading anything.
+
+## What is included in the search
+
+**Date of the search:** 2026-11-04
+
+**Years:** 2020 through 2026. Note that 2026 is a partial year.
+
+**Organizations:** A publication is included if at least one of its authors is affiliated with any of these four organizations.
+
+| Organization | ROR ID |
 | --- | --- |
 | University of California San Diego | 0168r3w48 |
 | San Diego Supercomputer Center | 04mg3nk07 |
 | Scripps Institution of Oceanography | 04v7hvq31 |
 | University of California San Diego Medical Center | 03aw5sn18 |
 
-**Time range:** 2020 - 2026
+These organizations come from the project's organizational identifiers spreadsheet. The search matches only these four exactly. It does not automatically include other related organizations, such as UC San Diego Health System, unless they are on the spreadsheet's "yes" list and added to `config.py`.
 
-**Exact filter** (built by `01_download.py`; `|` means OR):
+<details>
+<summary>The exact search filter (for technical reviewers)</summary>
+
+`01_download.py` builds this filter. The `|` symbol means "or".
 
 ```
 authorships.institutions.ror:https://ror.org/0168r3w48|https://ror.org/04mg3nk07|https://ror.org/04v7hvq31|https://ror.org/03aw5sn18,publication_year:2020-2026
 ```
 
-A work is returned if at least one author is affiliated with any of the four organizations. The filter matches those organizations exactly. It does not automatically include other child organizations (for example UC San Diego Health System) that are not in the spreadsheet's "yes" list.
+</details>
 
-## Setup
+## Before you start
 
-1. Install the tools:
+You need:
+
+- A computer with Python installed.
+- At least **15 GB of free disk space** for the full download. The complete download is estimated at about 9 GB, and the extra room covers the spreadsheets and temporary files.
+- A free OpenAlex API key.
+- A stable internet connection. The full download takes at least 30 minutes.
+
+## Set up
+
+1. Install the required tools. In your terminal, run:
+
    ```
    pip install openalex-official pandas matplotlib networkx
    ```
-2. Get a free API key at openalex.org and set it:
+
+2. Get a free API key. Create an account at [openalex.org](https://openalex.org) and copy your key from your account settings.
+
+3. Save your key so the scripts can use it.
+
+   - Mac or Linux:
+     ```
+     export OPENALEX_API_KEY="your-key"
+     ```
+   - Windows PowerShell:
+     ```
+     $env:OPENALEX_API_KEY="your-key"
+     ```
+
+4. Check that your key works and see how many credits you have left:
+
    ```
-   export OPENALEX_API_KEY="your-key"
+   openalex status --api-key $OPENALEX_API_KEY
    ```
-   (Windows PowerShell: `$env:OPENALEX_API_KEY="your-key"`)
-3. Check the key and credits: `openalex status --api-key $OPENALEX_API_KEY`
-4. ROR IDs and years are set in `config.py`. To leave an organization out, delete its line there.
 
-## Running the workflow
+5. (Optional) To change the organizations or years, open `config.py`. To leave an organization out, delete its line.
 
-```
-python 01_download.py --count-only                    # how many works match? (one cheap request)
-OPENALEX_RUN=test python 01_download.py --test        # one week of data first
-python 01_download.py                                 # full download
-python 02_flatten.py                                  # JSON -> CSV tables
-python 03_analysis.py                                 # stats, tables, charts
-```
+## Run the workflow
 
-- `--dry-run` prints the command without running it.
-- `OPENALEX_RUN=test` keeps a trial run in `data/test/`, separate from `data/full/`.
-- The CLI checkpoints its progress. If the download stops, run the same command again to resume.
-- Every script prints its own size report.
+Run these commands in order from this folder.
 
-## How big is this?
+1. **Count how many publications match.** This is one quick request and downloads nothing.
 
-**Compare against:** the OQL web interface returned about 135,600 works for the same organizations and years on 2026-11-03. The CLI count one day later was about 3% lower (see Limitations).
+   ```
+   python 01_download.py --count-only
+   ```
 
-The full download **did not finish**: it stopped when the disk filled up. The numbers below describe the partial download.
+   Expected result: a number close to 131,290. The exact number changes as OpenAlex updates its data.
 
-| Measure | Result |
+2. **Run a small test.** This downloads one week of data into a separate `data/test/` folder, so you can confirm everything works.
+
+   ```
+   OPENALEX_RUN=test python 01_download.py --test
+   ```
+
+3. **Run the full download.**
+
+   ```
+   python 01_download.py
+   ```
+
+   If the download stops for any reason, run the same command again. It resumes where it left off.
+
+4. **Convert the downloads to spreadsheets.**
+
+   ```
+   python 02_flatten.py
+   ```
+
+5. **Create the statistics and charts.**
+
+   ```
+   python 03_analysis.py
+   ```
+
+Each script prints a report on the size of its output when it finishes.
+
+**Tip:** Add `--dry-run` to the download command to see the command it would run without running it.
+
+## What you will get
+
+When the full run finishes, these files will appear in `data/full/`.
+
+**Spreadsheets** (in `tables/`)
+
+| File | Contents |
 | --- | --- |
-| Works matched (`--count-only`) | 131,290 |
-| JSON files downloaded before the run stopped | 60,536 (about 46% of the works) |
-| Raw JSON size of those files | 4,100,095,268 bytes (about 3.8 GB) |
-| Average size per work | about 66 KB |
-| Estimated size of the complete download | about 8.9 GB (131,290 works x 66 KB; an extrapolation, not a measurement) |
-| Download time | about 17-18 minutes before stopping (the resumed run lasted about 15.5 minutes) |
-| Download speed | about 1.7-2.2 MB/s on this connection |
-| CSV tables total size (after step 2) | not completed |
+| `works.csv` | One row per publication |
+| `authorships.csv` | One row per author on each publication |
+| `topics.csv` | The subjects assigned to each publication |
+| `funders.csv` | The funders listed for each publication |
+| `citations_by_year.csv` | How many citations each publication received in each year |
 
-**Storage:** the CLI keeps one JSON file per work, so a full run creates about 131,000 files, each holding the complete record (full author list, locations, referenced works). The run stopped with `[Errno 28] No space left on device` (recorded in `openalex-download.log` in the output folder). The log also shows several 504 Gateway Timeout and connection-timeout warnings from OpenAlex before the failure. The checkpoint let the download resume after those errors. Many small files also use more disk than their raw size suggests, and they are slow to copy, zip or share.
+**Summary results** (in `figures/`)
 
-Suggested ways to reduce storage (not yet implemented in the scripts):
-- Download one year at a time, flatten it to CSV, then delete that year's raw JSON.
-- Point `--output` to an external drive, or run on a cloud machine. The CLI also supports an S3 option.
-- Compress or delete the raw JSON once the CSV tables exist.
+| File | Contents |
+| --- | --- |
+| `summary.txt` | Total publications for 2020-2026 and for the last five years (2022-2026), plus the number of unique UCSD authors |
+| `top_publishers_journals.csv` | The 10 publishers with the most publications, and each one's top 5 journals |
+| `top_funders_topics.csv` | The 10 most frequent funders, and each one's top 5 topic areas |
+| `fig_formats_by_year.png` | Chart of publication types by year |
+| `fig_open_access.png` | Chart of open access status |
+| `fig_collab_countries.png` | Chart of collaborating countries |
+| `fig_collab_network.png` | Network diagram of collaborations |
 
-## Results
+## Storage: this approach needs a lot of disk space
 
-Not completed on real data. The full download stopped at 60,536 of 131,290 works, so steps 2 and 3 were not run on the full data set. Running them on a partial download would give misleading totals.
+The CLI saves one file for every publication. A full run creates about 131,000 files.
 
-When the full run is finished, the outputs will be in `data/full/figures/`:
+- Each file holds the complete record, so the average file is about 66 KB.
+- The full download is estimated at about **8.9 GB**. This is a calculation (131,290 publications x 66 KB), not a measurement.
+- Many small files take up more disk space than their combined size suggests. They are also slow to copy, zip, or share.
 
-- Total works 2020-2026 and in the last 5 years (2022-2026), and unique UCSD author IDs: `summary.txt`
-- Journal-article citations by year and per unique researcher: `citations_by_year.csv`
-- Top 10 publishers with top 5 journals: `top_publishers_journals.csv`
-- Top 10 funders with top 5 topic areas: `top_funders_topics.csv`
-- Charts: `fig_formats_by_year.png`, `fig_open_access.png`, `fig_collab_countries.png`, `fig_collab_network.png`
+**What happened in our run:** The download ran for about 17-18 minutes, saved 60,536 files (about 3.8 GB), and then stopped with the error `[Errno 28] No space left on device`. The log file `openalex-download.log` records this error. The log also shows several temporary OpenAlex server errors ("504 Gateway Timeout"). Those did not stop the download, because the CLI recovered and resumed.
+
+**Ways to reduce the storage you need.** We have not built these into the scripts yet.
+
+- Download one year at a time. Convert it to CSV, then delete that year's JSON files.
+- Save the files to an external drive by using the `--output` option, or run the workflow on a cloud computer. The CLI also supports saving to Amazon S3.
+- After the CSV files exist, compress or delete the raw JSON files.
+
+## Troubleshooting
+
+| What you see | What it means | What to do |
+| --- | --- | --- |
+| `No space left on device` (error 28) | Your disk is full. | Free up space or save to another drive. Then run the download command again to resume. |
+| `504 Gateway Timeout` or connection timeout | OpenAlex's servers were busy. | Wait. The CLI retries on its own. If it stops, run the same command again. |
+| An error about your API key | The key is missing or wrong. | Repeat set up steps 3 and 4. |
+| `--count-only` gives a different number than before | OpenAlex updates its data continuously. | This is normal. Record the date of each run. |
+
+## Known limitations
+
+### About the CLI tool
+
+These come from the [OpenAlex CLI documentation](https://help.openalex.org/access/cli/) and the tool's PyPI page (version 0.3.x, November 2026). Run `openalex --help` to check whether they have changed.
+
+- **It works with publications only.** There is no command for authors, institutions, or funders yet. Matching library faculty and staff to OpenAlex author IDs needs a separate script that uses the OpenAlex API.
+- **It cannot create CSV files.** This is why `02_flatten.py` exists.
+- **It requires an API key,** even to download metadata.
+- **It is a work in progress.** Options may change.
+- **It adds extra files** to the output folder (`openalex-download.log` and a checkpoint file). The scripts ignore them.
+
+### About the data
+
+- **Long author lists are cut off.** OpenAlex keeps only the first 100 authors for each publication. Publications with more authors undercount UCSD researchers. Step 3 reports how many publications are affected.
+- **Funder information is incomplete.** Many publications list no funder.
+- **Author IDs are not people.** OpenAlex builds author profiles automatically. One person can have several IDs, and two different people can share one.
+- **2026 is a partial year,** and counts change whenever OpenAlex updates its data.
+- **The CLI count is lower than the web count.** The OpenAlex Query Language (OQL) web interface returned about 135,600 publications on 2026-11-03. The CLI count one day later was 131,290, about 3% lower. We have not found the cause yet. Possible reasons: the one-day gap, or the web interface selecting by institution ID while the CLI filter uses ROR IDs.
 
 ## How the CLI compares to the other approaches
 
-| | Web / OQL | API | CLI | Snapshot |
+| | Web / OQL | API | CLI (this approach) | Snapshot |
 | --- | --- | --- | --- | --- |
-| Effort | Point and click | Write your own paging code | One command | Large download, own filtering |
-| Output | Browser export | JSON you collect yourself | One JSON file per work | The whole database |
-| Paging, retries, resume | Handled by the browser | You write it | Built in | Not applicable |
-| Entity types | Several | All | Works only (currently) | All |
-| Scriptable and repeatable | Manual steps | Yes | Yes | Yes |
-| Needs local storage | No | Yes | Yes (heaviest part) | Yes |
+| Effort | Point and click | You write your own code to page through results | One command | Large download, and you filter it yourself |
+| Output | Browser export | JSON that you collect yourself | One JSON file per publication | The whole OpenAlex database |
+| Handles paging, retries, and resuming | Yes, the browser does | No, you write it | Yes, built in | Not applicable |
+| Record types | Several | All | Publications only (currently) | All |
+| Repeatable by script | No, manual steps | Yes | Yes | Yes |
+| Needs local storage | No | Yes | Yes (the heaviest part) | Yes |
 
-## Limitations
+## How the analysis defines its terms
 
-**The CLI itself** (per the OpenAlex docs and the PyPI page, v0.3.x, November 2026; re-check with `openalex --help`)
-- Works only. There is no command for authors, institutions or funders (listed as planned). The task of matching faculty and staff to OpenAlex author IDs therefore needs the REST API in a separate script.
-- No CSV export, which is why `02_flatten.py` exists.
-- Needs an API key, even for metadata.
-- Described as a work in progress, so options may change.
-- Extra files (`openalex-download.log`, a checkpoint file) appear in the output folder. The scripts ignore them.
+These definitions are our current choices. Please confirm or change them.
 
-**The data and our choices**
-- OpenAlex keeps only the first 100 authors per work (`is_authors_truncated`), so papers with very large author lists undercount UCSD researchers. Step 3 reports how many works are affected.
-- Funder coverage is partial. Many works list no funder. The old `grants` field was removed, so funding comes from `funders`.
-- Author IDs are algorithmic profiles. One person may be split across several IDs, or merged with someone else.
-- 2026 is a partial year, and counts change whenever OpenAlex updates. Record the date of each run.
-- The CLI count (131,290 on 2026-11-04) is about 3% below the OQL count (about 135,600 on 2026-11-03). Possible causes, not yet checked: the one-day gap, or OQL selecting by institution ID while the CLI filter matches ROR IDs.
+| Term | Definition used |
+| --- | --- |
+| Last 5 years | 2022-2026, reported alongside the full 2020-2026 total |
+| Journal article | A work of type `article` published in a source of type `journal` |
+| Books | Works of type `book` or `book-chapter` |
+| UCSD researcher | A distinct OpenAlex author ID on an authorship at one of the four organizations |
+| Citation metric | Total lifetime citations of journal articles, grouped by publication year, divided by the number of unique UCSD authors on those articles. An alternative is citations received in each year (see `citations_by_year.csv`). |
+| Funder topic areas | The 26 OpenAlex "fields" (OpenAlex has only 4 broader domains). You can change this with `FUNDER_TOPIC_LEVEL` in `config.py`. |
+| Collaboration charts | The United States is left out by default. You can change this with `INCLUDE_US_IN_COLLAB_CHART` in `config.py`. |
 
-**Testing status**
-- `--count-only` ran against the live API.
-- A test run completed through all three steps (download, flatten, analysis).
-- The full download ran for about 17-18 minutes and stopped at 60,536 files when the disk filled up. Steps 2 and 3 have not been run on the full data.
+## Testing status
 
-## Definitions used in the analysis (to confirm)
+- `--count-only` ran successfully against the live OpenAlex service.
+- A test run completed all three steps (download, flatten, analysis).
+- The full download stopped at 60,536 files because the disk filled up. Steps 2 and 3 have not been run on the full data.
 
-- **Last 5 years:** 2022-2026, reported alongside the full 2020-2026 total.
-- **Journal article:** work type `article` in a source of type `journal`.
-- **Books:** work types `book` and `book-chapter`.
-- **Citation metric:** lifetime citations (`cited_by_count`) of journal articles, grouped by publication year, divided by the unique UCSD authors on those articles. An alternative is citations received in each year (`citations_by_year.csv`, step 2).
-- **UCSD researcher:** a distinct OpenAlex author ID on an authorship at one of the four ROR IDs.
-- **Funder topic areas:** OpenAlex has only 4 domains, so `FUNDER_TOPIC_LEVEL` in `config.py` defaults to the 26 fields.
-- **Collaboration charts:** the US is excluded by default (`INCLUDE_US_IN_COLLAB_CHART` in `config.py`).
+We do not recommend running steps 2 and 3 on a partial download, because the totals would be misleading.
