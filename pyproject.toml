@@ -12,7 +12,10 @@ dependencies = [
 ]
 
 [project.scripts]
-openalex-ucsd = "openalex_ucsd:main"
+openalex-ucsd = "snapshot_extract:main"
+
+[tool.uv.build-backend]
+module-name = "snapshot_extract"
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]
