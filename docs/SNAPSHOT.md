@@ -13,9 +13,10 @@ different data formats.
    ```
    Bibliometrics - Organizational identifiers.xlsx
    ```
-   `src/snapshot_extract/config.py` reads this file directly (`Sheet1`) and includes every
-   organization whose "Query inclusion" column is not `no`. To change which
-   organizations are included, edit that sheet rather than the code.
+   `src/snapshot_extract/config.py` reads this file directly (`Sheet1`) and includes
+   every organization that has a ROR and whose "Query inclusion" column is not `no`
+   (a blank cell counts as included). To change which organizations are included,
+   edit that sheet rather than the code.
 3. Install dependencies:
    ```
    uv sync
@@ -31,6 +32,9 @@ uv run python -m snapshot_extract.extract --limit-files N
 
 - Output lands in `data/raw/works/`, one gzipped JSON Lines file per source snapshot
   partition, preserving the raw OpenAlex record structure as-is.
+- `--limit-files N` processes at most the first `N` snapshot files that are not
+  already done, so re-running the same command keeps moving forward instead of
+  re-selecting files that are already finished.
 - `--row-limit N` caps reads from each snapshot file. You should generally use this 
 when you want to run quit tests
 

@@ -48,7 +48,9 @@ def run(limit_files: int | None = None, row_limit: int | None = None) -> None:
     con = new_connection()
     con.execute("SET threads=16;")
 
-    files = list_files(con, ENTITY)
+    files = [
+        f for f in list_files(con, ENTITY) if not output_paths(out_dir, f["url"])[1].exists()
+    ]
     if limit_files:
         files = files[:limit_files]
     print(f"{len(files)} manifest files to process", file=sys.stderr)
@@ -92,7 +94,7 @@ def run(limit_files: int | None = None, row_limit: int | None = None) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--limit-files", type=int, default=None, help="Only process the first N manifest files")
+    parser.add_argument("--limit-files", type=int, default=None, help="Only process the first N manifest files that are not already done")
     parser.add_argument("--row-limit", type=int, default=None, help="Only scan the first N rows per file (testing)")
     args = parser.parse_args()
     run(limit_files=args.limit_files, row_limit=args.row_limit)

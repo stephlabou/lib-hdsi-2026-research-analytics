@@ -19,7 +19,8 @@ S3_BUCKET = "openalex"
 
 def load_rors(xlsx_path: Path = RORS_XLSX) -> list[str]:
     """Read the organizational identifiers sheet and return full ROR URLs
-    for every org whose "Query inclusion" column is not "no".
+    for every org that has a ROR and whose "Query inclusion" column is not
+    "no". A blank cell counts as included; rows without a ROR are ignored.
     """
     wb = openpyxl.load_workbook(xlsx_path, data_only=True)
     ws = wb["Sheet1"]
@@ -29,7 +30,7 @@ def load_rors(xlsx_path: Path = RORS_XLSX) -> list[str]:
         if not row or len(row) < 4:
             continue
         org, _grid, ror, inclusion = row[0], row[1], row[2], row[3]
-        if not ror or not inclusion:
+        if not ror:
             continue
         if str(ror).strip().lower() == "ror":
             continue  # header row
