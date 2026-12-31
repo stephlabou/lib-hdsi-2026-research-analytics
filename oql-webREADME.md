@@ -1,18 +1,30 @@
-# OpenAlex via the Web Interface with OQL
-
-This folder documents the web interface with OQL approach for pulling UC San Diego content from OpenAlex (workflow part 1) and converting it to tabular format (workflow part 2).
+# Pulling UCSD works from OpenAlex with the web interface (OQL)
 
 ## What does this approach do?
 
-Uses the OpenAlex website's OQL search tab to select all works affiliated with UCSD and related organizations from 2020 to 2026, exports the results as a CSV, and converts the CSV into tidy tables with `convert_export.py`.
+This approach uses the OpenAlex website to find every work from UC San Diego for a range of years, downloads the result as a CSV file, and converts that file into tidy tables ready for analysis. No programming is needed for the first two steps.
 
-OQL docs: https://help.openalex.org/access/oql/
+**Overview of steps**
 
-## The query
+1. [Build the query](#1-the-query) for your years
+2. [Run it and export](#2-how-to-run-and-export) from openalex.org
+3. [Convert the export](#3-convert-the-export-to-tables) to tables
+4. (Optional) See a [worked example](#example-search)
 
-**Dates run:** 2026-11-03 (counts and test export) and 2026-11-16 (full export)
+**What is in this folder**
 
-**Organizations (OpenAlex institution IDs):**
+| File | What it is |
+| --- | --- |
+| `README.md` | These instructions |
+| `make_oql_query.py` | Prints the query for the years you choose |
+| `convert_export.py` | Converts the exported CSV into tables |
+| `example_search.ipynb` | Worked example: query results, what a raw export looks like, why the converter is needed |
+| `examples/sample_export.csv` | A tiny made-up export used by the example |
+| `step3_exploratory_analysis.ipynb` | Example analysis that reads the converted tables |
+
+## 1. The query
+
+The query asks OpenAlex for all works from a range of years that are linked to any of four UC San Diego organizations:
 
 | Organization | OpenAlex ID |
 | --- | --- |
@@ -21,163 +33,97 @@ OQL docs: https://help.openalex.org/access/oql/
 | Scripps Institution of Oceanography | I150209017 |
 | University of California San Diego Medical Center | I4210132395 |
 
-**Time range:** 2020 - 2026
-
-**Exact OQL text:**
+The query for 2020 to 2026:
 
 ```
 get works from 2020–2026 from [University of California San Diego](I36258959) or [San Diego Supercomputer Center](I181653535) or [Scripps Institution of Oceanography](I150209017) or [University of California San Diego Medical Center](I4210132395)
 ```
 
-## Results
+### Changing the years
 
-**Total works returned:** 135,577 on 2026-11-03. On 2026-11-16 the same query returned **131,927** works (the export dialog and the exported file both show this number). OpenAlex is updated continuously, so counts change between runs. The year and type tables below are from 2026-11-03 and add up to 135,577.
-
-**Works per year** (as of 2026-11-03; modify the query to group by year, shown below):
+Only the **first year range** changes. In the query above it is the part right after `get works from`:
 
 ```
-get the count of works from [University of California San Diego](I36258959) or [San Diego Supercomputer Center](I181653535) or [Scripps Institution of Oceanography](I150209017) or [University of California San Diego Medical Center](I4210132395) by year from 2020–2026
+get works from 2020–2026 from [University ...
+                ^^^^ ^^^^
+              start  end
 ```
 
-| Year | Works |
-| --- | --- |
-| 2020 | 20,679 |
-| 2021 | 18,383 |
-| 2022 | 18,008 |
-| 2023 | 18,529 |
-| 2024 | 18,600 |
-| 2025 | 18,237 |
-| 2026 (partial) | 23,141 |
+- Replace `2020` with your first year and `2026` with your last year. Keep the dash between them (it is a long dash, `–`, so copy it from the query rather than typing a hyphen).
+- For a single year, write just that year: `get works from 2024 from [University ...`
+- Leave everything after the second `from` as it is.
 
-2026 is only a partial year but has more works than any full year. (not sure why)
-
-**Works per type** (as of 2026-11-03; modify the query to group by type, shown below):
+**Easier: let the script write the query.** From this folder run:
 
 ```
-get the count of works from 2020–2026 from [University of California San Diego](I36258959) or [San Diego Supercomputer Center](I181653535) or [Scripps Institution of Oceanography](I150209017) or [University of California San Diego Medical Center](I4210132395) by type
+python3 make_oql_query.py 2022 2025
 ```
 
-| Type | Works |
-| --- | --- |
-| article | 69,491 |
-| dataset | 21,858 |
-| preprint | 9,770 |
-| conference-paper | 7,007 |
-| conference-abstract | 6,544 |
-| other | 5,851 |
-| review | 5,838 |
-| book-chapter | 3,256 |
-| editorial | 1,671 |
-| erratum | 865 |
-| peer-review | 621 |
-| report | 581 |
-| letter | 528 |
-| book-review | 273 |
-| paratext | 271 |
-| book | 249 |
-| reference-entry | 229 |
-| software | 221 |
-| supplementary-materials | 213 |
-| data-paper | 83 |
-| standard | 59 |
-| dissertation | 45 |
-| retraction | 37 |
-| software-paper | 16 |
+It prints the full query for those years. Copy the printed line into the OQL box. Run it without years (`python3 make_oql_query.py`) and it asks for them. It only uses the Python standard library.
 
-The type counts add up to 135,577, the same as the number of works in the full query.
+OQL documentation: https://help.openalex.org/access/oql/
 
-**Each organization alone** (as of 2026-11-03, to see overlap between the four):
+## 2. How to run and export
 
-| Organization | Works |
-| --- | --- |
-| University of California San Diego | 135,577 |
-| San Diego Supercomputer Center | 740 |
-| Scripps Institution of Oceanography | 8,771 |
-| UC San Diego Medical Center | 650 |
+1. Go to https://openalex.org and open the **OQL** tab at the top of the search page.
+2. Paste the query and run it. The number of works found appears with the results.
+3. Click the **export** button (a download icon). A dialog shows the number of rows and an estimated cost.
+4. In the dialog choose:
+   - **Format:** CSV
+   - **Include abstracts:** off (turning it on makes the file much larger)
+   - **Columns:** select all columns. (The converter only reads the 24 it needs and ignores the rest.)
+5. Start the export and save the file in a folder named `data/` next to the scripts. Create the folder if it does not exist. `data/` is listed in `.gitignore`, so the file is never uploaded to GitHub.
 
-The UCSD query alone returns 135,577 works, the same as the combined query. So SDSC, SIO, and the Medical Center add no works beyond UCSD: every work found for those three is already in the UCSD results. Adding the four counts gives 145,738, which overcounts by 10,161, exactly the total of the three smaller organizations.
+Things to know:
+- Exports use a small budget (the estimated cost is shown in the dialog), so avoid exporting more often than needed.
+- The export cannot be combined with `sample`. If you want a small test file, use a narrow query, for example one organization and one year.
+- A full export (about 130,000 works) is a large file, roughly 700 MB.
+- Counts change over time because OpenAlex is updated continuously. Note the date you ran the query.
 
-## How to run and export
- 
-1. Go to https://openalex.org and open the OQL tab at the top of the search page.
-2. Paste the OQL text from above and run it. The result count appears with the results.
-3. Open the export dialog. The export button looks like a download sign. The dialog shows the row count and an estimated cost, and lets you choose:
-   - **Format:** CSV (Excel), CSV, Endnote, BibTeX, or Text. Used: CSV
-   - **Include abstracts:** off, since the file size is dramatically increased
-   - **Columns:** the picker offers 97 columns in 11 categories (Aboutness, Author, Source, Funder, Institution, Geo, Open Access, and others).
-4. Start the export and save the file in a `data/` folder next to the script. The `data/` folder is in `.gitignore`.
-**Columns used:** all columns were exported. The resulting CSV has 105 columns, and the script reads the 24 it needs: Work ID, DOI, Title, Year, Type, Citation count, Open access, Open Access status, Source, Source IDs, Domain, Field, Topic, Is paratext, Retracted, Author, Author IDs, ORCID, Country, ROR ID, Institution, Institution IDs, Funder, Funder IDs.
- 
-(The first test export used these same 24 columns.)
+## 3. Convert the export to tables
 
-## Export notes (usability findings)
+The exported CSV has one row per work, but authors, countries, institutions and funders are packed into single cells separated by `|`. `convert_export.py` splits them into separate tables. Requires Python 3 with pandas.
 
-**Cost and size**
-- The full export of 135,577 rows (on 2026-11-03) showed an estimated cost of about $0.136 of a remaining $0.978 budget, so exports are limited. The estimate did not change when columns were added or removed.
-- **Full export: 688 MB** (131,927 works, 105 columns).
+1. Make sure the exported CSV is in the `data/` folder (its name starts with `works-`).
+2. From the folder containing the script, run:
+   ```
+   python3 convert_export.py
+   ```
+   It uses the newest `works-*.csv` in `data/`. To name a file yourself: `python3 convert_export.py data/yourfile.csv`
+3. The tables are written to `data/tables/`. Running it again overwrites them. A full export takes about 10 seconds.
 
-**File structure**
-- Fields with many values are packed into one cell, separated by `|`. An empty slot is kept as `||`, so positions stay aligned.
-- Author, Author IDs, and ORCID had the same number of entries in all 98 test works, but not in all works of the full export (538 of 131,927 differ; see conversion results).
-- **Country does not line up with authors.** In 9 of the 98 test works it has more entries than there are authors (for example 163 entries for 100 authors). It appears to hold one entry per author affiliation, but there is no way to tell which author each entry belongs to. Countries are stored in their own table.
-- Institution and Institution IDs are a deduplicated list per work, not one per author (for example 51 authors and 9 institutions on one work), so authors cannot be matched to institutions.
-- ROR ID has a different count from both the authors and the institutions. In the 10 works checked it was at least as long as both (for example 107 entries for 51 authors and 9 institutions). It appears to hold one entry per author affiliation, in author order, with repeats and no separator between authors. Example: a work with 4 authors and 2 institutions (UCSD and SDSC) had 5 ROR entries: UCSD's ROR four times and SDSC's once. The number of entries for UCSD's ROR therefore approximates how many authors on a work are affiliated with UCSD, but the export doesn't show which authors they are. It is kept in its own table (work_rors) and is not linked to authors or institutions.
-- There is no publisher column, only Source (the journal). The top publishers table needs a separate lookup using Source IDs.
-- Funder was blank for 29 of 98 test works (about 30%).
-- Some columns hold text labels instead of true/false. In the full export the labels are "not is paratext" / "is paratext" and "Isn't retracted" / "Is retracted". The script converts them to True/False.
-- "Open access" is a yes/no label, and "Open Access status" has the type (for example gold), which is the column needed for the open access breakdown.
+**Tables** (all share the `Work ID` column so they can be joined):
 
-
-## Format conversion (workflow part 2)
-
-**Script:** `convert_export.py` (needs Python 3 with pandas)
-
-**Guide:**
-1. Save the downloaded CSV in the `data/` folder.
-2. Near the top of the script, set `INPUT_NAME` to the new file's name, e.g. `INPUT_NAME = "works-2026-11-16T22-21-03.csv"`.
-3. From the folder containing the script, run `python3 convert_export.py`.
-4. The tables are written to `data/tables/`. Running it again overwrites them.
-
-**What it does:** reads the export in chunks of 10,000 works (so the whole file never has to fit in memory), splits the `|`-separated cells, and writes tables to `data/tables/`. It converts the paratext and retracted labels to True/False, drops duplicate Work IDs, reports any works whose columns don't line up (also saved to `data/tables/misaligned_works.csv`), and prints table sizes and run time.
-
-**Tables** (all linked by `Work ID`):
- 
 | Table | One row per | Columns |
 | --- | --- | --- |
-| works | work | Work ID, DOI, Title, Year, Type, Citation count, Open access, Open Access status, Source, Source IDs, Domain, Field, Topic, Is paratext, Retracted |
-| work_authors | author per work | Work ID, Position, Author, Author ID, ORCID |
-| work_countries | country entry per work | Work ID, Position, Country |
-| work_institutions | institution per work | Work ID, Position, Institution, Institution ID |
-| work_funders | funder per work | Work ID, Position, Funder, Funder ID |
-| work_rors | ROR ID entry per work | Work ID, Position, ROR ID |
- 
-**Results on the full export (2026-11-16):** 131,927 works read, 0 duplicates, 9.6 seconds.
+| `works` | work | Work ID, DOI, Title, Year, Type, Citation count, Open access, Open Access status, Source, Source IDs, Domain, Field, Topic, Is paratext, Retracted |
+| `work_authors` | author per work | Work ID, Position, Author, Author ID, ORCID |
+| `work_countries` | country entry per work | Work ID, Position, Country |
+| `work_institutions` | institution per work | Work ID, Position, Institution, Institution ID |
+| `work_funders` | funder per work | Work ID, Position, Funder, Funder ID |
+| `work_rors` | ROR ID entry per work | Work ID, Position, ROR ID |
 
-| Table | Rows | Size |
-| --- | --- | --- |
-| works | 131,927 | 41.83 MB |
-| work_authors | 1,649,609 | 120.92 MB |
-| work_countries | 2,966,770 | 55.21 MB |
-| work_institutions | 900,384 | 48.42 MB |
-| work_funders | 299,508 | 18.66 MB |
-| work_rors | 2,677,515 | 110.17 MB | 
+The script also writes `misaligned_works.csv`, listing works whose columns could not be matched up (see below).
 
+**Using the tables**
+- Sum citations from the `works` table only. Summing after joining to `work_authors` counts each work once per author.
+- Countries and ROR IDs cannot be linked to individual authors, so they have their own tables.
+- Institutions are listed once per work, not per author, so authors cannot be matched to institutions.
+- Works whose author names and author IDs have different numbers of entries are left out of `work_authors` (about 0.4% in the full export) and are listed in `misaligned_works.csv`.
+- There is no publisher column, only the journal (`Source`).
 
-- 49 works are labeled paratext and 29 are labeled retracted.
-- **538 works (0.4%) were skipped from work_authors** because Author, Author IDs, and ORCID had different numbers of entries. 
-- 1,150 works have institution names that don't match the institution IDs. They are kept with IDs only and blank names. 73 works have the same issue for funders.
+Why the script does what it does, with before and after examples, is shown in `example_search.ipynb`.
 
+## Data and privacy
 
-**Notes on use**
-- `work_rors` keeps every ROR ID entry in its original order, including repeats. The entries are not linked to specific authors.
-- Sum citations from the works table only. Summing after a join to work_authors counts each work once per author.
-- Institution names for the works kept with IDs only can be filled in from other works that share the same Institution ID.
+The full export and converted tables stay on your computer in `data/` and are not stored in this repo. Large files and API keys should never be committed.
 
-## Problems
+## Example search
 
-- No publisher column, no author-to-institution link, a Country column that doesn't line up with authors, and funder blank for about 30% of works in the test export.
+The worked example, kept separate from these instructions, is in **`example_search.ipynb`**. It contains:
 
+- the 2020–2026 query and the results it returned (works per year and per type, and each organization alone)
+- a tiny sample of a raw export, showing the packed `|` cells and the problems the converter handles
+- the converter run on that sample
 
-## Data
-
-The full export (688 MB) and the converted tables are not stored in this repo. They live in the `data/` folder, which is in `.gitignore`. Do not add the restricted UCSD-only faculty departmental data to this repo.
+Headline results from the full run: the 2020–2026 query returned 135,577 works on 2026-11-03 and 131,927 on 2026-11-16. The UCSD ID alone returns the same works as all four organizations combined. An example analysis built on the converted tables is in `step3_exploratory_analysis.ipynb`.
