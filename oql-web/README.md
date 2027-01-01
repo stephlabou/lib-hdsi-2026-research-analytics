@@ -42,7 +42,15 @@ This approach uses the OpenAlex website to find every work from UC San Diego for
 
 Building the query and exporting from the website need no setup. Only the conversion step (step 3) and the example notebook need Python.
 
-You need Python 3.9 or newer. To check, open a terminal and run `python3 --version`.
+**Getting the files.** On the GitHub page, click the green **Code** button, then **Download ZIP**, and unzip it. Open the `oql-web` folder.
+
+**Opening a terminal.** This is where you type the commands in this guide.
+- **Mac:** right-click the `oql-web` folder and choose **New Terminal at Folder**.
+- **Windows:** open the folder, click the address bar, type `cmd`, and press Enter.
+
+For step 3, you need Python 3.9 or newer. To check, open a terminal and run `python3 --version`. If you don't have it, you can download it from https://www.python.org/downloads/.
+
+#### SETUP STEPS: 
 
 1. Open a terminal in this folder.
 2. Create a private Python environment and switch it on:
