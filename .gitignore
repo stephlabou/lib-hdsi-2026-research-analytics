@@ -1,4 +1,9 @@
+
 data/
-.DS_Store
-.ipynb_checkpoints/
+outputs/
+
+
+.venv/
 __pycache__/
+.ipynb_checkpoints/
+.DS_Store
