@@ -23,8 +23,8 @@ This approach uses the OpenAlex website to find every work from UC San Diego for
 | Organization ID | OpenAlex's unique code for an institution (for example `I36258959` for UC San Diego). Used inside the query. |
 | ROR ID | Research Organization Registry ID. A standard web address that identifies an institution (for example `https://ror.org/0168r3w48`). It appears in the export. |
 | ORCID | A unique ID for a researcher, so people with the same name can be told apart. Many authors have none. |
+| DOI | Digital Object Identifier. A permanent web link for a work, for example `https://doi.org/10.1000/xyz`. |
 | Paratext | Material that is not research itself, such as covers, tables of contents and front matter. OpenAlex flags it. |
-| CSV | A plain-text table file that opens in Excel. The export comes as a CSV. |
 | Export | The CSV file you download from OpenAlex after running a query. |
 
 **What is in this folder**

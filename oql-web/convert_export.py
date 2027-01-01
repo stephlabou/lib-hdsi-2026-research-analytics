@@ -17,8 +17,11 @@ All tables share the "Work ID" column, so they can be joined back together.
 import sys
 import time
 from pathlib import Path
-import pandas as pd
-
+try:
+    import pandas as pd
+except ModuleNotFoundError:
+    raise SystemExit("pandas is not installed. Follow 'Before you start' in the README: "
+                     "activate the environment, then run: pip install -r requirements.txt")
 BASE_DIR = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 OUTPUT_DIR = BASE_DIR / "data" / "tables"
 CHUNK_SIZE = 10_000   # works per chunk; the full export is ~700 MB, too big to load at once
