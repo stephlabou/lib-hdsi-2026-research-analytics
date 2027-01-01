@@ -19,7 +19,7 @@ This approach uses the OpenAlex website to find every work from UC San Diego for
 | `make_oql_query.py` | Prints the query for the years you choose |
 | `convert_export.py` | Converts the exported CSV into tables |
 | `example_search.ipynb` | Worked example: query results, what a raw export looks like, why the converter is needed |
-| `examples/sample_export.csv` | A tiny made-up export used by the example |
+| `examples/sample_export.csv` | A tiny made-up export (so you can see the file structure) used by the example |
 | `step3_exploratory_analysis.ipynb` | Example analysis that reads the converted tables |
 
 ## 1. The query
