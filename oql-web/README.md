@@ -67,7 +67,7 @@ For step 3, you need Python 3.9 or newer. To check, open a terminal and run `pyt
 
 Each time you come back, run the `source .venv/bin/activate` line again before using the scripts.
 
-To read `example_search.ipynb`, you can simply open it on GitHub, where it displays without any install. To run it yourself, also install Jupyter with `pip install jupyter`.
+To read `example_search.ipynb`, you can simply open it on GitHub, where it displays without any installing needed. To run it yourself, also install Jupyter with `pip install jupyter`.
 
 ## 1. The query
 
@@ -99,7 +99,7 @@ So the whole query reads: *works published 2020–2026 that are linked to any of
 
 ### Changing the years
 
-Only the **first year range** changes. In the query above it is the part right after `get works from`:
+Only the years change. In the query above it is the part right after `get works from`:
 
 ```
 get works from 2020–2026 from [University ...
