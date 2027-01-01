@@ -6,7 +6,7 @@ This approach uses the OpenAlex website to find every work from UC San Diego for
 
 **Overview of steps**
 
-1. [Build the query](#1-the-query) for your years
+1. [Build the query](#1-the-query) for the years you're interested in
 2. [Run it and export](#2-how-to-run-and-export) from openalex.org
 3. [Convert the export](#3-convert-the-export-to-tables) to tables
 4. Check [known limitations and troubleshooting](#known-limitations-and-troubleshooting) if something goes wrong
@@ -22,9 +22,9 @@ This approach uses the OpenAlex website to find every work from UC San Diego for
 | Work ID | OpenAlex's unique code for a work (for example `W2741809807`). Every table in this approach uses it to link rows. |
 | Organization ID | OpenAlex's unique code for an institution (for example `I36258959` for UC San Diego). Used inside the query. |
 | ROR ID | Research Organization Registry ID. A standard web address that identifies an institution (for example `https://ror.org/0168r3w48`). It appears in the export. |
-| ORCID | A unique ID for a researcher, so people with the same name can be told apart. Many authors have none. |
+| ORCID | A unique ID for a researcher, so people with the same name can be told apart, but not every author has one. |
 | DOI | Digital Object Identifier. A permanent web link for a work, for example `https://doi.org/10.1000/xyz`. |
-| Paratext | Material that is not research itself, such as covers, tables of contents and front matter. OpenAlex flags it. |
+| Paratext | Material that is not research itself, such as covers, tables of contents and front matter. OpenAlex flags these. |
 | Export | The CSV file you download from OpenAlex after running a query. |
 
 **What is in this folder**
@@ -40,17 +40,17 @@ This approach uses the OpenAlex website to find every work from UC San Diego for
 
 ## Before you start (one-time setup)
 
-Building the query and exporting from the website need no setup. Only the conversion step (step 3) and the example notebook need Python.
+Building the query and exporting from the website don't need any setup. Only the conversion step (step 3) and the example notebook need Python. 
 
-**Getting the files.** On the GitHub page, click the green **Code** button, then **Download ZIP**, and unzip it. Open the `oql-web` folder.
+**Getting the files:** On the GitHub page, click the green **Code** button, then **Download ZIP**, and unzip it. Open the `oql-web` folder.
 
-**Opening a terminal.** This is where you type the commands in this guide.
+**Opening a terminal:** This is where you type the commands in this guide.
 - **Mac:** right-click the `oql-web` folder and choose **New Terminal at Folder**.
 - **Windows:** open the folder, click the address bar, type `cmd`, and press Enter.
 
 For step 3, you need Python 3.9 or newer. To check, open a terminal and run `python3 --version`. If you don't have it, you can download it from https://www.python.org/downloads/.
 
-#### SETUP STEPS: 
+#### Setup Steps: 
 
 1. Open a terminal in this folder.
 2. Create a private Python environment and switch it on:
@@ -58,7 +58,8 @@ For step 3, you need Python 3.9 or newer. To check, open a terminal and run `pyt
    python3 -m venv .venv
    source .venv/bin/activate
    ```
-   (On Windows, the second line is `.venv\Scripts\activate`.) Your prompt now starts with `(.venv)`.
+   (On Windows, type `python` instead of `python3` in every command in this guide. Additionally, the second line is `.venv\Scripts\activate` on Windows.)
+   Your prompt now starts with `(.venv)`.
 3. Install the package the converter needs:
    ```
    pip install -r requirements.txt
@@ -126,12 +127,12 @@ OQL documentation: https://help.openalex.org/access/oql/
 
 1. Go to https://openalex.org and open the **OQL** tab at the top of the search page.
 2. Paste the query and run it. The number of works found appears with the results.
-3. Click the **export** button (a download icon). A dialog shows the number of rows and an estimated cost.
+3. Click the **export** button (a download icon). A dialog shows the number of rows and an estimated cost. (Note that you need to be signed in to OpenAlex (a free account) to export.)
 4. In the dialog choose:
    - **Format:** CSV
    - **Include abstracts:** off (turning it on makes the file much larger)
    - **Columns:** select all columns. (The converter only reads the 24 it needs and ignores the rest.)
-5. Start the export and save the file in a folder named `data/` next to the scripts. Create the folder if it does not exist. `data/` is listed in `.gitignore`, so the file is never uploaded to GitHub.
+5. Start the export and save the file in a folder named `data/` next to the scripts. Create the folder if it does not exist.
 
 Things to know:
 - Exports use a small budget (the estimated cost is shown in the dialog), so avoid exporting more often than needed.
@@ -164,7 +165,7 @@ The exported CSV has one row per work, but authors, countries, institutions and 
 
 The converted tables total about 385 MB.
 
-The script also writes `misaligned_works.csv`, listing works whose columns could not be matched up (see below). Why the script does what it does, with before and after examples, is shown in `example_search.ipynb`.
+The script also saves a file called `misaligned_works.csv`. It lists works where the author names and author IDs didn't match up (for example, 3 names but only 2 IDs), so the script left them out instead of guessing. See "Known limitations" below. `example_search.ipynb` shows a small example of this, and why the script is needed.
 
 ## Known limitations and troubleshooting
 
@@ -176,6 +177,7 @@ The script also writes `misaligned_works.csv`, listing works whose columns could
 - **Some works are left out of `work_authors`:** works whose author names and author IDs have different numbers of entries (about 0.4% in the full export) are skipped and listed in `misaligned_works.csv`.
 - **No publisher column:** the export has only the journal (`Source`).
 - **Counts change:** OpenAlex is updated continuously, so the same query gives different totals on different days.
+- **Some tables are too big for Excel.** Excel shows only the first 1,048,576 rows of a file. `work_authors` and `work_countries` have more rows than that for a full export, so open them with Python (for example, in a notebook) and not Excel.
 
 ### Troubleshooting
 
@@ -185,13 +187,9 @@ The script also writes `misaligned_works.csv`, listing works whose columns could
 | `No works-*.csv found in data/` | The export is not in the right place. Run the script from this folder, and save the export in a `data/` folder next to `convert_export.py`. Or give the file path: `python3 convert_export.py path/to/file.csv`. |
 | The export has 0 works, or the OQL tab shows an error | Copy the query from the script or this README again. The years must be joined by a long dash (`–`), not a hyphen, and the start year must not be after the end year. |
 | `The export is missing these columns` | The export was made with too few columns. Export again with all columns selected (step 2). |
-| The export button shows a cost you cannot afford | The export budget is limited. Use a narrower query (one organization, fewer years) or wait. |
+| The export button shows a cost you cannot afford | The export budget is limited. Use a narrower query (one organization, fewer years) or wait a day for the daily budget to reset. |
 | The converter runs out of memory | Open `convert_export.py` and lower `CHUNK_SIZE` (for example from `10_000` to `2_000`). |
-| The example notebook cannot find `convert_export` or the sample file | Open the notebook from this folder so it can see the scripts and the `examples/` folder. |
-
-## Data and privacy
-
-The full export and converted tables stay on your computer in `data/` and are not stored in this repo. Large files and API keys should never be committed.
+| The example notebook cannot find `convert_export` or the sample file | Open the notebook from this folder so it can see the scripts and the `examples/` folder. Or, just read the example notebook from GitHub, since it's not necessary to run to walk through the example. |
 
 ## Example search
 
