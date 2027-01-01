@@ -154,6 +154,8 @@ The exported CSV has one row per work, but authors, countries, institutions and 
 | `work_funders` | funder per work | Work ID, Position, Funder, Funder ID |
 | `work_rors` | ROR ID entry per work | Work ID, Position, ROR ID |
 
+The converted tables total about 385 MB.
+
 The script also writes `misaligned_works.csv`, listing works whose columns could not be matched up (see below). Why the script does what it does, with before and after examples, is shown in `example_search.ipynb`.
 
 ## Known limitations and troubleshooting
