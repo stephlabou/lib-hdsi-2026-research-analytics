@@ -144,6 +144,8 @@ Things to know:
 
 The exported CSV has one row per work, but authors, countries, institutions and funders are packed into single cells separated by `|`. `convert_export.py` splits them into separate tables. This step needs the setup above.
 
+There are several tables instead of one big one because a work can have many authors, countries and funders that do not line up with each other. Keeping them in separate tables, linked by `Work ID`, avoids repeating information and avoids creating connections that are not in the data.
+
 1. Make sure the exported CSV is in the `data/` folder (its name starts with `works-`).
 2. With your environment switched on, run from this folder:
    ```
